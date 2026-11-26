@@ -1,49 +1,54 @@
-# Lenovo IdeaPad Gaming 3 15ACH6 — macOS Tahoe 26.7.2 з GTX 1650
+# Lenovo IdeaPad Gaming 3 15ACH6 — macOS Tahoe 26.7.2 with the GTX 1650
+
+**English** | [Українська](README.uk.md)
 
 Ryzen 5 5600H · GTX 1650 Mobile 4 GB · 16 GB · 1080p · MediaTek MT7921 · macOS 26.7.2 (25G332) · OpenCore 1.0.8
 
-Ноутбук без MUX: екран підключений до AMD, у GTX 1650 немає виходів на дисплей. Тут робочий стіл малює GTX 1650
-(драйвер [NullMoth](https://github.com/nullmoth/nvidia-macos-driver) 3.1 з моїми патчами), а готові кадри
-copy engine відеокарти пише прямо в екран AMD. Анімації плавні, на відміну від NootedRed.
+This laptop has no MUX: the internal screen is wired to the AMD iGPU and the GTX 1650 has no display outputs at all.
+Here the GTX 1650 renders the whole desktop (the [NullMoth](https://github.com/nullmoth/nvidia-macos-driver) 3.1 driver
+with my patches), and the GPU's copy engine writes every finished frame straight into the AMD panel. Animations are
+smooth, unlike NootedRed alone.
 
-*EN: MUXless laptop, desktop rendered by the GTX 1650 (NullMoth 3.1 + local patches), frames copied GPU→iGPU panel by the copy engine. Run `sudo bash install.sh --check` first.*
-
-## Що працює
+## What works
 | | |
 |---|---|
-| Графіка | GTX 1650 рендерить усе, 60 fps, яскравість (через AMD PWM) |
-| Wi‑Fi | нативне меню, MtkWireless 1.1.3 (якщо швидкість упала — вимк./увімк. Wi‑Fi) |
-| Bluetooth | MtkWireless BT: навушники, AirDrop |
-| Звук | динаміки, навушники, вбудований мікрофон «Microphone (Digital)» — VoodooHDA |
-| Інше | тачпад (VoodooI2C), клавіатура, камера, батарея + режим збереження Lenovo, датчики CPU, Fn+Q у статус-барі (FanMode, ⌃⌥Q з будь-якої клавіатури) |
+| Graphics | GTX 1650 renders everything, 60 fps, brightness control (through the AMD backlight PWM) |
+| Wi‑Fi | native Wi‑Fi menu, MtkWireless 1.1.3 (if it gets slow after a while, turn Wi‑Fi off and on) |
+| Bluetooth | MtkWireless BT: headphones, AirDrop |
+| Audio | speakers, headphones, built-in mic "Microphone (Digital)" — VoodooHDA |
+| Other | trackpad (VoodooI2C), keyboard, camera, battery + Lenovo conservation mode, CPU sensors, Fn+Q mode in the menu bar (FanMode, ⌃⌥Q works from any keyboard) |
 
-**Не працює:** HDMI у режимі NVIDIA (порт на AMD), сон (у режимі NVIDIA екран не прокидається — сон вимкнено), DRM у Safari.
+**Not working:** HDMI in NVIDIA mode (the port is wired to the AMD iGPU), sleep (in NVIDIA mode the screen does not come
+back, so sleep is disabled), DRM in Safari.
 
-## Встановлення
-Потрібно: **той самий ноутбук** (15ACH6, GTX 1650, MT7921), macOS **26.7.2 (25G332)**, яка вже завантажується через OpenCore.
-Інші збірки macOS — Bluetooth-патчі MtkWireless не спрацюють.
+## Install
+You need **the same laptop** (15ACH6 with GTX 1650 and MT7921) and macOS **26.7.2 (25G332)** already booting through OpenCore.
+On other macOS builds the MtkWireless Bluetooth patches do not apply.
 
-1. `sudo bash install.sh --check` — лише перевіряє залізо (GPU, iGPU, Wi‑Fi, BT, CPU, збірку macOS).
-2. `sudo bash install.sh` — бекап вашої EFI у домашню папку, нова EFI, звук, FanMode, вимкнення сну.
-   - Ваш серійник/MLB/UUID з поточної EFI **зберігаються**; якщо їх нема — генеруються нові (macserial). ROM = MAC `en0`.
-   - Якщо NullMoth ще не встановлений — ставиться режим AMD. Тоді: рестарт → встановити **NullMoth 3.1 через 1401** → `sudo bash install.sh` ще раз.
-3. Рестарт.
+1. `sudo bash install.sh --check` — only checks the hardware (GPU, iGPU, Wi‑Fi, BT, CPU, macOS build). Changes nothing.
+2. `sudo bash install.sh` — backs up your EFI to your home folder, installs the new EFI, audio, FanMode, disables sleep.
+   - Your serial / MLB / UUID from the current EFI are **kept**; if there are none, new ones are generated (macserial). ROM = MAC of `en0`.
+   - To generate SMBIOS yourself: [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) (model `MacBookPro16,2`); check the serial
+     on checkcoverage.apple.com — it should be reported as invalid.
+   - If NullMoth is not installed yet, AMD mode is set. Then: restart → install **NullMoth 3.1 with 1401** → run `sudo bash install.sh` again.
+3. Restart.
 
-**Якщо чорний екран:** у пікері OpenCore (пробіл) — «1401: Start once without NVIDIA driver»,
-або з Windows: `mountvol S: /s` → `copy /y S:\EFI\OC\config.plist.amd S:\EFI\OC\config.plist`.
+**Black screen?** In the OpenCore picker (press Space) choose "1401: Start once without NVIDIA driver",
+or from Windows: `mountvol S: /s` → `copy /y S:\EFI\OC\config.plist.amd S:\EFI\OC\config.plist`.
 
-Конфіги: `config.plist` — NVIDIA (основний), `config.plist.amd` — без NVIDIA (NootedRed), `config.plist.safe` — без нових kext.
+Configs: `config.plist` — NVIDIA (main), `config.plist.amd` — no NVIDIA (NootedRed), `config.plist.safe` — without the newer kexts.
 
-⚠️ Панель: у NVRMFB вшито EDID AUO B156HAN02.1. На ноутбуці з іншою панеллю режим NVIDIA може не показати картинку.
-⚠️ Не оновлюйте macOS, поки MtkWireless і NullMoth не підтримають нову збірку.
+⚠️ Panel: the NVRMFB patch carries the EDID of an AUO B156HAN02.1 panel. On a laptop with a different panel NVIDIA mode may show no picture.
+⚠️ Do not update macOS until MtkWireless and NullMoth support the new build.
 
-## Що в репозиторії
-- `EFI/` — OpenCore 1.0.8 без серійників.
-- `nullmoth/` — пропатчені `NVRMFB` і `NVAccel` (NullMoth 3.1). `patches/` — патчі з поясненнями в коментарях, `tools/nm-rebuild.sh` — зібрати самому з вихідників NullMoth 3.1.
-- `macos/` — VoodooHDA, FanMode (статус-бар Fn+Q), патч YogaSMC для Fn+Q (`yogasmc-1.5.3-fnq.diff`).
+## What's in the repo
+- `EFI/` — OpenCore 1.0.8, no serials.
+- `nullmoth/` — patched `NVRMFB` and `NVAccel` (NullMoth 3.1). `patches/` — the patches, explained in their comments;
+  `tools/nm-rebuild.sh` — build them yourself from the NullMoth 3.1 sources.
+- `macos/` — VoodooHDA, FanMode (Fn+Q in the menu bar), YogaSMC patch for Fn+Q (`yogasmc-1.5.3-fnq.diff`).
 
-Головні патчі NVIDIA: proxy-голова для екрана AMD (`fb-01…fb-10`), асинхронне копіювання кадрів і P2P через copy engine (`accel-01…03`),
-очікування GPU не довше 20 мс замість 100 мс (`accel-04`, без підвисань).
+Main NVIDIA patches: a proxy head for the AMD panel (`fb-01…fb-10`), asynchronous frame copy and P2P through the copy engine
+(`accel-01…03`), GPU waits capped at 20 ms instead of 100 ms (`accel-04`, no stutters).
 
-## Подяки й ліцензії
-Див. [NOTICE.md](NOTICE.md). Драйвер NVIDIA — NullMoth, PolyForm Noncommercial 1.0.0 (некомерційне використання).
+## Credits and licenses
+See [NOTICE.md](NOTICE.md). The NVIDIA driver is NullMoth's, PolyForm Noncommercial 1.0.0 (noncommercial use only).
