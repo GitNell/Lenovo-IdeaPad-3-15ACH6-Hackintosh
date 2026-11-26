@@ -1,37 +1,49 @@
-# Lenovo IdeaPad 3 Gaming 15ACH6 Hackintosh (macOS Tahoe)
+# Lenovo IdeaPad Gaming 3 15ACH6 — macOS Tahoe 26.7.2 з GTX 1650
 
-OpenCore EFI configuration for Lenovo IdeaPad 3 Gaming 15ACH6 on macOS Tahoe.
+Ryzen 5 5600H · GTX 1650 Mobile 4 GB · 16 GB · 1080p · MediaTek MT7921 · macOS 26.7.2 (25G332) · OpenCore 1.0.8
 
-## System Specifications
-* **Laptop:** Lenovo IdeaPad 3 Gaming 15ACH6 82K2
-* **Processor:** AMD Ryzen 5 5600H
-* **Audio Codec:** Realtek ALC257
-* **Bootloader:** OpenCore
-* **Target OS:** macOS Tahoe
-* **SMBIOS:** MacBookPro16,2
+Ноутбук без MUX: екран підключений до AMD, у GTX 1650 немає виходів на дисплей. Тут робочий стіл малює GTX 1650
+(драйвер [NullMoth](https://github.com/nullmoth/nvidia-macos-driver) 3.1 з моїми патчами), а готові кадри
+copy engine відеокарти пише прямо в екран AMD. Анімації плавні, на відміну від NootedRed.
 
-## Status
-* **Working:** Trackpad (VoodooI2C with `-vi2c-force-polling`), Audio Output (Speakers / 3.5mm Jack via VoodooHDA).
-* **Not Working:** Wi-Fi,Bluetooth,dGPU
+*EN: MUXless laptop, desktop rendered by the GTX 1650 (NullMoth 3.1 + local patches), frames copied GPU→iGPU panel by the copy engine. Run `sudo bash install.sh --check` first.*
 
-## Important Instructions Before Use
+## Що працює
+| | |
+|---|---|
+| Графіка | GTX 1650 рендерить усе, 60 fps, яскравість (через AMD PWM) |
+| Wi‑Fi | нативне меню, MtkWireless 1.1.3 (якщо швидкість упала — вимк./увімк. Wi‑Fi) |
+| Bluetooth | MtkWireless BT: навушники, AirDrop |
+| Звук | динаміки, навушники, вбудований мікрофон «Microphone (Digital)» — VoodooHDA |
+| Інше | тачпад (VoodooI2C), клавіатура, камера, батарея + режим збереження Lenovo, датчики CPU, Fn+Q у статус-барі (FanMode, ⌃⌥Q з будь-якої клавіатури) |
 
-### 1. Generate SMBIOS
-Before using this EFI, open `config.plist` and generate your own data for `MacBookPro16,2` using [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS). Fill in the following fields under `PlatformInfo -> Generic`:
-* `SystemSerialNumber`
-* `MLB`
-* `SystemUUID`
-* `ROM`
+**Не працює:** HDMI у режимі NVIDIA (порт на AMD), сон (у режимі NVIDIA екран не прокидається — сон вимкнено), DRM у Safari.
 
-### 2. Audio Setup (macOS Tahoe)
-Apple removed `AppleHDA.kext` in macOS Tahoe, rendering `AppleALC` useless for analog audio on this system. Audio is configured to work via VoodooHDA.
-To enable sound:
-1. Boot into macOS using this EFI.
-2. Download and install [VoodooHDA-Tahoe by chris1111](https://github.com/chris1111/VoodooHDA-Tahoe).
-3. Open `System Settings` -> `Privacy & Security` and allow the blocked system extension.
-4. Reboot the system.
+## Встановлення
+Потрібно: **той самий ноутбук** (15ACH6, GTX 1650, MT7921), macOS **26.7.2 (25G332)**, яка вже завантажується через OpenCore.
+Інші збірки macOS — Bluetooth-патчі MtkWireless не спрацюють.
 
-*Note: `csr-active-config` is set to `03080000` and `SecureBootModel` is set to `Disabled` in `config.plist` to allow the kext injection.*
+1. `sudo bash install.sh --check` — лише перевіряє залізо (GPU, iGPU, Wi‑Fi, BT, CPU, збірку macOS).
+2. `sudo bash install.sh` — бекап вашої EFI у домашню папку, нова EFI, звук, FanMode, вимкнення сну.
+   - Ваш серійник/MLB/UUID з поточної EFI **зберігаються**; якщо їх нема — генеруються нові (macserial). ROM = MAC `en0`.
+   - Якщо NullMoth ще не встановлений — ставиться режим AMD. Тоді: рестарт → встановити **NullMoth 3.1 через 1401** → `sudo bash install.sh` ще раз.
+3. Рестарт.
 
-### 3. Current Boot Arguments
-`-v debug=0x100 keepsyms=1 npci=0x2000 -vi2c-force-polling -no_compat_check revpatch=sbvmm,cpuname`
+**Якщо чорний екран:** у пікері OpenCore (пробіл) — «1401: Start once without NVIDIA driver»,
+або з Windows: `mountvol S: /s` → `copy /y S:\EFI\OC\config.plist.amd S:\EFI\OC\config.plist`.
+
+Конфіги: `config.plist` — NVIDIA (основний), `config.plist.amd` — без NVIDIA (NootedRed), `config.plist.safe` — без нових kext.
+
+⚠️ Панель: у NVRMFB вшито EDID AUO B156HAN02.1. На ноутбуці з іншою панеллю режим NVIDIA може не показати картинку.
+⚠️ Не оновлюйте macOS, поки MtkWireless і NullMoth не підтримають нову збірку.
+
+## Що в репозиторії
+- `EFI/` — OpenCore 1.0.8 без серійників.
+- `nullmoth/` — пропатчені `NVRMFB` і `NVAccel` (NullMoth 3.1). `patches/` — патчі з поясненнями в коментарях, `tools/nm-rebuild.sh` — зібрати самому з вихідників NullMoth 3.1.
+- `macos/` — VoodooHDA, FanMode (статус-бар Fn+Q), патч YogaSMC для Fn+Q (`yogasmc-1.5.3-fnq.diff`).
+
+Головні патчі NVIDIA: proxy-голова для екрана AMD (`fb-01…fb-10`), асинхронне копіювання кадрів і P2P через copy engine (`accel-01…03`),
+очікування GPU не довше 20 мс замість 100 мс (`accel-04`, без підвисань).
+
+## Подяки й ліцензії
+Див. [NOTICE.md](NOTICE.md). Драйвер NVIDIA — NullMoth, PolyForm Noncommercial 1.0.0 (некомерційне використання).

@@ -1,0 +1,97 @@
+diff --git a/YogaSMC/YogaWMI/IdeaWMI.cpp b/YogaSMC/YogaWMI/IdeaWMI.cpp
+index d71ae71..b74e89d 100644
+--- a/YogaSMC/YogaWMI/IdeaWMI.cpp
++++ b/YogaSMC/YogaWMI/IdeaWMI.cpp
+@@ -337,6 +337,65 @@ void IdeaWMIGameZone::processWMI() {
+         setProperty("Keyboard Feature", result, 32);
+     else
+         AlwaysLog("Failed to get keyboard feature");
++
++    if (getGamzeZoneData(GAME_ZONE_WMI_CAP_SMARTFAN, &result))
++        setProperty("SmartFan Capability", result, 32);
++
++    updateSmartFanMode(true);
++}
++
++static const char *smartFanModeName(UInt32 mode) {
++    switch (mode) {
++        case 1:   return "Quiet";
++        case 2:   return "Balanced";
++        case 3:   return "Performance";
++        case 224: return "Extreme";
++        case 255: return "Custom";
++        default:  return "Unknown";
++    }
++}
++
++void IdeaWMIGameZone::updateSmartFanMode(bool initial) {
++    UInt32 mode;
++    if (!getGamzeZoneData(GAME_ZONE_WMI_GET_SMARTFAN_MODE, &mode)) {
++        setProperty("SmartFanModeName", "unsupported");
++        return;
++    }
++    UInt32 thermal;
++    if (getGamzeZoneData(GAME_ZONE_WMI_GET_THERMAL_MODE, &thermal))
++        setProperty("ThermalMode", thermal, 32);
++    if (mode == smartFanMode)
++        return;
++    smartFanMode = mode;
++    setProperty("SmartFanMode", mode, 32);
++    setProperty("SmartFanModeName", smartFanModeName(mode));
++    AlwaysLog("%s smart fan mode (Fn+Q): %u %s", initial ? "initial" : "changed", mode, smartFanModeName(mode));
++}
++
++IOReturn IdeaWMIGameZone::setProperties(OSObject *props) {
++    commandGate->runAction(OSMemberFunctionCast(IOCommandGate::Action, this, &IdeaWMIGameZone::setPropertiesGated), props);
++    return kIOReturnSuccess;
++}
++
++void IdeaWMIGameZone::setPropertiesGated(OSObject *props) {
++    OSDictionary *dict = OSDynamicCast(OSDictionary, props);
++    if (!dict)
++        return;
++    // SmartFanSet = 1 (Quiet) / 2 (Balanced) / 3 (Performance): the same as Fn+Q, but from software (any keyboard)
++    OSNumber *set = OSDynamicCast(OSNumber, dict->getObject("SmartFanSet"));
++    if (set) {
++        UInt32 mode = set->unsigned32BitValue(), result = 0;
++        if (mode >= 1 && mode <= 3) {
++            OSNumber *in = OSNumber::withNumber(mode, 32);
++            IOReturn ret = YWMI->evaluateInteger(GAME_ZONE_DATA_WMI_METHOD, 0, GAME_ZONE_WMI_SET_SMARTFAN_MODE, &result, in, true);
++            OSSafeReleaseNULL(in);
++            AlwaysLog("set smart fan mode %u -> 0x%x (result %u)", mode, ret, result);
++        } else {
++            AlwaysLog("SmartFanSet %u ignored (only 1..3)", mode);
++        }
++    }
++    if (set || dict->getObject("SmartFanRefresh"))
++        updateSmartFanMode(false);
+ }
+ 
+ void IdeaWMIGameZone::ACPIEvent(UInt32 argument) {
+@@ -347,6 +406,7 @@ void IdeaWMIGameZone::ACPIEvent(UInt32 argument) {
+     else
+         AlwaysLog("message: Unknown ACPI notification 0x%04x", argument);
+     OSSafeReleaseNULL(result);
++    updateSmartFanMode(false);
+ }
+ 
+ const char* IdeaWMIGameZone::registerEvent(OSString *guid, UInt32 id) {
+diff --git a/YogaSMC/YogaWMI/IdeaWMI.hpp b/YogaSMC/YogaWMI/IdeaWMI.hpp
+index ee10fba..583bc07 100644
+--- a/YogaSMC/YogaWMI/IdeaWMI.hpp
++++ b/YogaSMC/YogaWMI/IdeaWMI.hpp
+@@ -210,6 +210,14 @@ class IdeaWMIGameZone : public YogaWMI
+ 
+     bool getGamzeZoneData(UInt32 query, UInt32 *result);
+ 
++    // Fn+Q (Lenovo smart fan / thermal mode): published as SmartFanMode / SmartFanModeName
++    UInt32 smartFanMode {0xFFFFFFFF};
++    void updateSmartFanMode(bool initial);
++    void setPropertiesGated(OSObject *props);
++public:
++    IOReturn setProperties(OSObject *props) APPLE_KEXT_OVERRIDE;
++private:
++
+ #ifndef ALTER
+     friend class IdeaSMC;
+ #endif
