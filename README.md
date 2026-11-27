@@ -43,12 +43,15 @@ Configs: `config.plist` — NVIDIA (main), `config.plist.amd` — no NVIDIA (Noo
 
 ## What's in the repo
 - `EFI/` — OpenCore 1.0.8, no serials.
-- `nullmoth/` — patched `NVRMFB` and `NVAccel` (NullMoth 3.1). `patches/` — the patches, explained in their comments;
+- `nullmoth/` — patched `NVRMFB` and `NVAccel` (NullMoth 3.1, local v13). `patches/` — the patches, explained in their comments;
   `tools/nm-rebuild.sh` — build them yourself from the NullMoth 3.1 sources.
 - `macos/` — VoodooHDA, FanMode (Fn+Q in the menu bar), YogaSMC patch for Fn+Q (`yogasmc-1.5.3-fnq.diff`).
 
 Main NVIDIA patches: a proxy head for the AMD panel (`fb-01…fb-10`), asynchronous frame copy and P2P through the copy engine
-(`accel-01…03`), GPU waits capped at 20 ms instead of 100 ms (`accel-04`, no stutters).
+(`accel-01…03`), GPU waits capped at 20 ms instead of 100 ms (`accel-04`, no stutters), and window surfaces in VRAM
+without the 256 MB BAR1 limit of the GTX 16 (`fb-11/12`, `accel-05/06`): with many apps open the desktop stays at 60 fps
+instead of dropping to ~35. Surface VRAM ceiling: 1 GB (`sudo sysctl -w debug.nvrmfb_surf_cap_mb=2048` to raise it,
+usage in `debug.nvrmfb_vram_unmapped_bytes`; `sudo sysctl -w debug.nvaccel_vm_nomap=0` switches back to BAR1-mapped surfaces).
 
 ## Credits and licenses
 See [NOTICE.md](NOTICE.md). The NVIDIA driver is NullMoth's, PolyForm Noncommercial 1.0.0 (noncommercial use only).

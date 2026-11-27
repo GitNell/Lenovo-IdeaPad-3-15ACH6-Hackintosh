@@ -92,7 +92,7 @@ chown -R root:wheel $EXT/VoodooHDA.kext /Library/LaunchDaemons/org.voodoo.load.p
 if [ $NM = 1 ]; then
   for k in NVRMFB NVAccel; do
     case "$(md5 -q $EXT/$k.kext/Contents/MacOS/$k)" in
-      a0bb2bdc417ecce51284446f86123d92|312cd5700b9d41bef53d808ed785d8f0|d4b0dbb75bf045959cbfde5b7a62345c|686f8cdc1b35104d3572588d967c2fc2) ;;
+      a0bb2bdc417ecce51284446f86123d92|312cd5700b9d41bef53d808ed785d8f0|d4b0dbb75bf045959cbfde5b7a62345c|686f8cdc1b35104d3572588d967c2fc2|52b598d832676c154858e73f3f130818|a791dd9ec1ddad489a19f865e74ae31c|c51a1fb737f7924cad223d19fcc01802|48c5fa1bf3b45fc5c7e41ade54b28dcb) ;;
       *) die "$k не з NullMoth 3.1 — потрібна саме версія 3.1 (патчі під неї)";;
     esac
     [ -d "$UH/NullMoth-3.1-original/$k.kext" ] || { mkdir -p "$UH/NullMoth-3.1-original"; ditto $EXT/$k.kext "$UH/NullMoth-3.1-original/$k.kext"; }
