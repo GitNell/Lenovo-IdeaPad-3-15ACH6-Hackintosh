@@ -18,7 +18,12 @@ smooth, unlike NootedRed alone.
 | Audio | speakers, headphones, built-in mic "Microphone (Digital)" — VoodooHDA |
 | Other | trackpad (VoodooI2C), keyboard, camera, battery + Lenovo conservation mode, CPU sensors, Fn+Q mode in the menu bar (FanMode, ⌃⌥Q works from any keyboard) |
 
-**Not working:** HDMI in NVIDIA mode (the port is wired to the AMD iGPU), sleep (in NVIDIA mode the screen does not come
+**HDMI (partial):** works if the monitor is plugged in **before** power-on: the firmware then sends the picture to HDMI only
+(the laptop panel stays dark) and macOS shows it as the built-in display. Limits: the mode the firmware picked (tested:
+1080p 100 Hz monitor runs at 1920×1080 with the firmware's refresh rate, not 100 Hz), no hot-plug (plugging/unplugging needs a restart), no second
+screen, brightness keys do nothing — use the monitor's buttons. The port is wired to the AMD iGPU, which has no display driver.
+
+**Not working:** sleep (in NVIDIA mode the screen does not come
 back, so sleep is disabled), DRM in Safari.
 
 ## Install
